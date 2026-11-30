@@ -324,49 +324,67 @@ int main()
             }
         }
 
-        if (paused)
-        {
+        if (paused) {
             DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.68f));
 
-            const char* pauseTitle = "PAUZA";
-            DrawUIFontCentered(pauseTitle, GetScreenWidth() / 2.0f, 220.0f, 48.0f, RAYWHITE);
+            DrawUIFontCentered("PAUZA", GetScreenWidth() / 2.0f, 220.0f, 48.0f, RAYWHITE);
 
-            Rectangle resumeButton = { 450, 315, 300, 60 };
-            Rectangle menuButton = { 450, 390, 300, 60 };
-            Rectangle exitButton = { 450, 465, 300, 60 };
+            Rectangle resumeButton = { 450, 295, 300, 55 };
+            Rectangle restartButton = { 450, 360, 300, 55 };
+            Rectangle menuButton = { 450, 425, 300, 55 };
+            Rectangle exitButton = { 450, 490, 300, 55 };
+
             Vector2 pauseMouse = GetMousePosition();
+
             bool resumeHover = CheckCollisionPointRec(pauseMouse, resumeButton);
+            bool restartHover = CheckCollisionPointRec(pauseMouse, restartButton);
             bool menuHover = CheckCollisionPointRec(pauseMouse, menuButton);
             bool exitHover = CheckCollisionPointRec(pauseMouse, exitButton);
 
             DrawRectangleRec(resumeButton, resumeHover ? DARKGREEN : GREEN);
+            DrawRectangleRec(restartButton, restartHover ? DARKGRAY : GRAY);
             DrawRectangleRec(menuButton, menuHover ? DARKBLUE : BLUE);
             DrawRectangleRec(exitButton, exitHover ? MAROON : RED);
+
             DrawRectangleLinesEx(resumeButton, 2.0f, RAYWHITE);
+            DrawRectangleLinesEx(restartButton, 2.0f, RAYWHITE);
             DrawRectangleLinesEx(menuButton, 2.0f, RAYWHITE);
             DrawRectangleLinesEx(exitButton, 2.0f, RAYWHITE);
 
-            const char* resumeText = "WZNOW";
-            const char* menuText = "MENU GLOWNE";
-            const char* exitText = "WYJDZ Z GRY";
-            DrawUIFontCentered(resumeText, resumeButton.x + resumeButton.width / 2.0f, 331.0f, 28.0f, RAYWHITE);
-            DrawUIFontCentered(menuText, menuButton.x + menuButton.width / 2.0f, 406.0f, 28.0f, RAYWHITE);
-            DrawUIFontCentered(exitText, exitButton.x + exitButton.width / 2.0f, 481.0f, 28.0f, RAYWHITE);
+            DrawUIFontCentered("WZNOW", resumeButton.x + resumeButton.width / 2.0f, resumeButton.y + 13.0f, 26.0f, RAYWHITE);
+            DrawUIFontCentered("RESTART", restartButton.x + restartButton.width / 2.0f, restartButton.y + 13.0f, 26.0f, RAYWHITE);
+            DrawUIFontCentered("MENU GLOWNE", menuButton.x + menuButton.width / 2.0f, menuButton.y + 13.0f, 26.0f, RAYWHITE);
+            DrawUIFontCentered("WYJDZ Z GRY", exitButton.x + exitButton.width / 2.0f, exitButton.y + 13.0f, 26.0f, RAYWHITE);
 
-            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
-            {
-                if (resumeHover)
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                if (resumeHover) {
                     paused = false;
-                else if (menuHover)
-                {
+                }
+                else if (restartHover) {
+                    ResetGameState();
+                    ResetHingedGate();
+                    ResetKnockdownBlocks();
+
+                    gameStarted = true;
+                    mainMenu = false;
+                    paused = false;
+                    freeCameraEnabled = false;
+                    EnableCursor();
+                }
+                else if (menuHover) {
+                    ResetGameState();
+                    ResetHingedGate();
+                    ResetKnockdownBlocks();
+
                     paused = false;
                     mainMenu = true;
                     gameStarted = false;
                     freeCameraEnabled = false;
                     EnableCursor();
                 }
-                else if (exitHover)
+                else if (exitHover) {
                     exitRequested = true;
+                }
             }
         }
 
