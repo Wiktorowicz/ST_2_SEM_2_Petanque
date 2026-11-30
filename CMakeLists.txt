@@ -1,4 +1,3 @@
-
 cmake_minimum_required(VERSION 3.20)
 
 project(PhysXRaylib LANGUAGES CXX)
@@ -15,12 +14,16 @@ set(PHYSX_LIB_DIR
 
 add_executable(PhysXRaylib
     src/main.cpp
-    
+    src/GameState.cpp
+    src/PhysicsWorld.cpp
+    src/GameLogic.cpp
+    src/Renderer.cpp
 )
 
 target_include_directories(PhysXRaylib PRIVATE
     "${RAYLIB_DIR}/include"
     "${PHYSX_DIR}/include"
+    "${CMAKE_SOURCE_DIR}/src"
 )
 
 target_link_libraries(PhysXRaylib PRIVATE
@@ -48,7 +51,6 @@ add_custom_command(TARGET PhysXRaylib POST_BUILD
     "${RAYLIB_DIR}/lib/raylib.dll"
     "$<TARGET_FILE_DIR:PhysXRaylib>"
 )
-
 
 set(PHYSX_DLLS
     PhysX_64.dll
