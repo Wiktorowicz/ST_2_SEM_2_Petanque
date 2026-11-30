@@ -18,6 +18,8 @@ add_executable(PhysXRaylib
     src/PhysicsWorld.cpp
     src/GameLogic.cpp
     src/Renderer.cpp
+    src/HingedGate.cpp
+    src/KnockdownBlocks.cpp
 )
 
 target_include_directories(PhysXRaylib PRIVATE

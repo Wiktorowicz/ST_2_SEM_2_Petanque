@@ -1,6 +1,7 @@
 #include "Renderer.h"
 #include "GameState.h"
 #include "GameLogic.h"
+#include "PhysicsWorld.h"
 
 #include <cmath>
 
@@ -80,30 +81,18 @@ void SetupCamera()
 void DrawJack()
 {
     if (!gJack) return;
+
     PxTransform pose = gJack->getGlobalPose();
     Vector3 drawPosition = { pose.p.x, pose.p.y, pose.p.z };
 
-    DrawSphere(
-        drawPosition,
-        jackRadius,
-        YELLOW
-    );
-
-    DrawSphereWires(
-        drawPosition,
-        jackRadius,
-        12,
-        12,
-        ORANGE
-    );
+    DrawSphere(drawPosition, jackRadius, YELLOW);
 }
 
 void DrawBoules()
 {
     for (const PlayerBoule& boule : boules)
     {
-        PxTransform pose =
-            boule.actor->getGlobalPose();
+        PxTransform pose = boule.actor->getGlobalPose();
 
         Vector3 position = {
             pose.p.x,
@@ -111,23 +100,9 @@ void DrawBoules()
             pose.p.z
         };
 
-        Color color = GetPlayerColor(
-            boule.player
-        );
+        Color color = GetPlayerColor(boule.player);
 
-        DrawSphere(
-            position,
-            bouleRadius,
-            color
-        );
-
-        DrawSphereWires(
-            position,
-            bouleRadius,
-            12,
-            12,
-            DARKGRAY
-        );
+        DrawSphere(position, bouleRadius, color);
     }
 }
 
@@ -227,9 +202,9 @@ void DrawUIFontCentered(const char* text, float centerX, float y, float fontSize
     DrawUIFont(text, centerX - textWidth / 2.0f, y, fontSize, color);
 }
 
+
 void DrawGameInterface()
 {
-
     auto DrawUI = [](const char* text, float x, float y, float size, Color color)
         {
             if (gUIFont.texture.id != 0)
@@ -244,53 +219,93 @@ void DrawGameInterface()
     DrawUI("GRACZ 2 - POMARANCZOWY", 25, 53, 18, ORANGE);
     DrawUI(TextFormat("Rzuty: %i / 3", player2Throws), 285, 53, 18, RAYWHITE);
 
-    bool gameFinished =
-        jackThrown &&
-        player1Throws + player2Throws >= maxThrows * 2;
+    bool gameFinished = jackThrown && player1Throws + player2Throws >= maxThrows * 2;
 
     if (!jackThrown)
     {
         DrawUI("TERAZ GRA: GRACZ 1", 25, 94, 24, SKYBLUE);
     }
-    else if (gameFinished)
-    {
-        int winner = GetWinner();
-
-        if (winner == 1)
-            DrawUI("WYGRYWA GRACZ 1!", 25, 94, 24, SKYBLUE);
-        else if (winner == 2)
-            DrawUI("WYGRYWA GRACZ 2!", 25, 94, 24, ORANGE);
-        else
-            DrawUI("REMIS!", 25, 94, 24, YELLOW);
-    }
     else if (waitingForBoule)
     {
         DrawUI("CZEKAJ - KULA JESZCZE SIE TOCZY", 25, 94, 18, YELLOW);
     }
-    else
+    else if (!gameFinished)
     {
         Color turnColor = (currentPlayer == 1) ? SKYBLUE : ORANGE;
-        DrawUI(TextFormat("TERAZ GRA: GRACZ %i", currentPlayer),
-            25, 94, 24, turnColor);
+        DrawUI(TextFormat("TERAZ GRA: GRACZ %i", currentPlayer), 25, 94, 24, turnColor);
     }
 
     DrawUI("STEROWANIE", 910, 20, 24, RAYWHITE);
     DrawUI("MYSZ: WYBOR MIEJSCA", 910, 58, 17, LIGHTGRAY);
-    DrawUI("LEWY KLIK: RZUT SWINKI / BULI", 910, 84, 17, LIGHTGRAY);
+    DrawUI("LEWY KLIK: RZUT JACK / BULI", 910, 84, 17, LIGHTGRAY);
     DrawUI("SCROLL: ZMIANA KATA", 910, 110, 17, LIGHTGRAY);
     DrawUI("SPACJA: FREECAM ON/OFF", 910, 136, 17, LIGHTGRAY);
     DrawUI("FREECAM: WASD + MYSZ, Q/E", 910, 162, 15, LIGHTGRAY);
 
+    DrawUI(TextFormat("NAWIERZCHNIA: %s", GetGroundSurfaceName()), 910, 205, 18, YELLOW);
+    DrawUI("1 - TRAWA", 910, 235, 17, LIGHTGRAY);
+    DrawUI("2 - PIASEK", 910, 261, 17, LIGHTGRAY);
+    DrawUI("3 - ZWIR", 910, 287, 17, LIGHTGRAY);
+    DrawUI("4 - BETON", 910, 313, 17, LIGHTGRAY);
+
     const char* angleText = TextFormat("KAT RZUTU: %.0f stopni", throwAngle);
     int angleWidth = MeasureTextEx(gUIFont, angleText, 22.0f, 1.0f).x;
+
     if (gUIFont.texture.id != 0)
-        DrawTextEx(gUIFont, angleText,
-            Vector2{ (GetScreenWidth() - angleWidth) / 2.0f, (float)GetScreenHeight() - 48.0f },
-            22.0f, 1.0f, YELLOW);
+        DrawTextEx(gUIFont, angleText, Vector2{ (GetScreenWidth() - angleWidth) / 2.0f, (float)GetScreenHeight() - 48.0f }, 22.0f, 1.0f, YELLOW);
     else
-        DrawText(angleText, (GetScreenWidth() - MeasureText(angleText, 22)) / 2,
-            GetScreenHeight() - 48, 22, YELLOW);
+        DrawText(angleText, (GetScreenWidth() - MeasureText(angleText, 22)) / 2, GetScreenHeight() - 48, 22, YELLOW);
 }
+
+
+EndGameAction DrawEndGameScreen() {
+    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.78f));
+
+    int winner = GetWinner();
+
+    const char* resultText = "REMIS!";
+    Color resultColor = YELLOW;
+
+    if (winner == 1) {
+        resultText = "WYGRYWA GRACZ 1!";
+        resultColor = SKYBLUE;
+    }
+    else if (winner == 2) {
+        resultText = "WYGRYWA GRACZ 2!";
+        resultColor = ORANGE;
+    }
+
+    DrawUIFontCentered("KONIEC MECZU", GetScreenWidth() / 2.0f, 190.0f, 48.0f, RAYWHITE);
+    DrawUIFontCentered(resultText, GetScreenWidth() / 2.0f, 270.0f, 36.0f, resultColor);
+
+    Rectangle restartButton = { GetScreenWidth() / 2.0f - 150.0f, 370.0f, 300.0f, 60.0f };
+    Rectangle menuButton = { GetScreenWidth() / 2.0f - 150.0f, 450.0f, 300.0f, 60.0f };
+
+    Vector2 mouse = GetMousePosition();
+
+    bool restartHover = CheckCollisionPointRec(mouse, restartButton);
+    bool menuHover = CheckCollisionPointRec(mouse, menuButton);
+
+    DrawRectangleRec(restartButton, restartHover ? DARKGREEN : GREEN);
+    DrawRectangleRec(menuButton, menuHover ? DARKBLUE : BLUE);
+
+    DrawRectangleLinesEx(restartButton, 2.0f, RAYWHITE);
+    DrawRectangleLinesEx(menuButton, 2.0f, RAYWHITE);
+
+    DrawUIFontCentered("ZAGRAJ PONOWNIE", restartButton.x + restartButton.width / 2.0f, restartButton.y + 16.0f, 24.0f, RAYWHITE);
+    DrawUIFontCentered("MENU GLOWNE", menuButton.x + menuButton.width / 2.0f, menuButton.y + 16.0f, 24.0f, RAYWHITE);
+
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        if (restartHover)
+            return EndGameAction::Restart;
+
+        if (menuHover)
+            return EndGameAction::MainMenu;
+    }
+
+    return EndGameAction::None;
+}
+
 
 void UpdateLightingViewPosition(Vector3 position)
 {

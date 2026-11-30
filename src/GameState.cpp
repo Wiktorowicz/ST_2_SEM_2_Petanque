@@ -1,10 +1,21 @@
+
 #include "GameState.h"
 
 PxFoundation* gFoundation = nullptr;
 PxPhysics* gPhysics = nullptr;
 PxDefaultCpuDispatcher* gDispatcher = nullptr;
 PxScene* gScene = nullptr;
+
 PxMaterial* gMaterial = nullptr;
+PxMaterial* gGrassMaterial = nullptr;
+PxMaterial* gSandMaterial = nullptr;
+PxMaterial* gGravelMaterial = nullptr;
+PxMaterial* gConcreteMaterial = nullptr;
+
+PxRigidStatic* gGround = nullptr;
+PxShape* gGroundShape = nullptr;
+GroundSurface gCurrentGroundSurface = GroundSurface::Concrete;
+
 PxRigidDynamic* gJack = nullptr;
 
 std::vector<PlayerBoule> boules;

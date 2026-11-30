@@ -2,6 +2,10 @@
 #include "PhysicsWorld.h"
 #include "GameLogic.h"
 #include "Renderer.h"
+#include "HingedGate.h"
+#include "KnockdownBlocks.h"
+
+
 
 #include <cmath>
 
@@ -45,6 +49,8 @@ int main()
     }
 
     CreateGround();
+    CreateHingedGate();
+    CreateKnockdownBlocks();
 
     SetupCamera();
 
@@ -60,14 +66,28 @@ int main()
         if (gameStarted && !mainMenu && IsKeyPressed(KEY_ESCAPE))
             paused = !paused;
 
-        bool gameFinished =
-            player1Throws + player2Throws >= maxThrows * 2;
+        bool gameFinished = jackThrown && player1Throws + player2Throws >= maxThrows * 2;
 
         if (gameStarted && !mainMenu && !paused)
         {
 
             if (dt > 1.0f / 30.0f)
                 dt = 1.0f / 30.0f;
+
+
+            if (IsKeyPressed(KEY_ONE))
+                SetGroundSurface(GroundSurface::Grass);
+
+            if (IsKeyPressed(KEY_TWO))
+                SetGroundSurface(GroundSurface::Sand);
+
+            if (IsKeyPressed(KEY_THREE))
+                SetGroundSurface(GroundSurface::Gravel);
+
+            if (IsKeyPressed(KEY_FOUR))
+                SetGroundSurface(GroundSurface::Concrete);
+
+
 
             if (IsKeyPressed(KEY_SPACE))
             {
@@ -130,6 +150,8 @@ int main()
                 else
                     ThrowBoule();
             }
+
+            ApplyRollingResistance(dt);
 
             gScene->simulate(dt);
             gScene->fetchResults(true);
@@ -195,12 +217,16 @@ int main()
                 BeginShaderMode(gLightingShader);
             }
 
+            const float groundSegmentDepth = (GROUND_HALF_Z * 2.0f) / 3.0f;
+            const float groundSegmentOffset = groundSegmentDepth;
+
+
             DrawCube(
                 Vector3{ 0.0f, -GROUND_HALF_THICKNESS, 0.0f },
                 GROUND_HALF_X * 2.0f,
                 GROUND_HALF_THICKNESS * 2.0f,
                 GROUND_HALF_Z * 2.0f,
-                Color{ 160, 135, 100, 255 }
+                GetGroundSurfaceColor()
             );
 
             DrawCubeWires(
@@ -211,7 +237,12 @@ int main()
                 DARKBROWN
             );
 
+
             DrawWalls();
+
+            DrawHingedGate();
+
+            DrawKnockdownBlocks();
 
             DrawJack();
 
@@ -229,6 +260,31 @@ int main()
             EndMode3D();
 
             DrawGameInterface();
+
+            if (gameFinished && !waitingForBoule) {
+                EndGameAction endGameAction = DrawEndGameScreen();
+
+                if (endGameAction == EndGameAction::Restart) {
+                    ResetGameState();
+                    ResetHingedGate();
+                    ResetKnockdownBlocks();
+
+                    gameStarted = true;
+                    mainMenu = false;
+                    paused = false;
+                }
+                else if (endGameAction == EndGameAction::MainMenu) {
+                    ResetGameState();
+                    ResetHingedGate();
+                    ResetKnockdownBlocks();
+
+                    gameStarted = false;
+                    mainMenu = true;
+                    paused = false;
+                    freeCameraEnabled = false;
+                    EnableCursor();
+                }
+            }
 
         }
         else
@@ -254,9 +310,11 @@ int main()
 
             if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
-                if (playHover)
-                {
+                if (playHover) {
                     ResetGameState();
+                    ResetHingedGate();
+                    ResetKnockdownBlocks();
+
                     gameStarted = true;
                     mainMenu = false;
                     paused = false;
@@ -318,6 +376,8 @@ int main()
     if (freeCameraEnabled)
         EnableCursor();
 
+    DestroyKnockdownBlocks();
+    DestroyHingedGate();
     ShutdownPhysics();
 
     if (IsShaderValid(gLightingShader))
